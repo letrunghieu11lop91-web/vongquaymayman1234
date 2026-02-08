@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>🎡 Vòng Quay May Mắn</title>
+<style>
+body{font-family:Arial;text-align:center;background:#f2f2f2}
+canvas{background:#fff;border-radius:50%;margin-top:20px}
+input,button{font-size:16px;padding:6px 10px;margin:5px}
+</style>
+</head>
+<body>
+
+<h2>🎡 Vòng Quay May Mắn</h2>
+
+<input id="nameInput" placeholder="Nhập tên rồi Enter">
+<button onclick="spin()">🎡 QUAY</button><br>
+
+<canvas id="wheel" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const C = 200, R = 170;
+let players = [];
+let angle = 0;
+let spinning = false;
+let msg = "";
+
+const input = document.getElementById("nameInput");
+input.addEventListener("keydown", e=>{
+    if(e.key==="Enter" && input.value.trim()){
+        players.push(input.value.trim());
+        input.value="";
+        draw();
+    }
+});
+
+function draw(){
+    ctx.clearRect(0,0,400,400);
+    if(!players.length) return;
+
+    const step = 2*Math.PI/players.length;
+
+    players.forEach((p,i)=>{
+        const start = angle + i*step;
+        ctx.beginPath();
+        ctx.moveTo(C,C);
+        ctx.arc(C,C,R,start,start+step);
+        ctx.fillStyle=`hsl(${i*60},70%,70%)`;
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(C,C);
+        ctx.rotate(start+step/2);
+        ctx.textAlign="right";
+        ctx.fillStyle="#000";
+        ctx.font="14px Arial";
+        ctx.fillText(p,R-10,5);
+        ctx.restore();
+    });
+
+    // kim
+    ctx.fillStyle="red";
+    ctx.beginPath();
+    ctx.moveTo(C,10);
+    ctx.lineTo(C-10,40);
+    ctx.lineTo(C+10,40);
+    ctx.fill();
+
+    if(msg){
+        ctx.fillStyle="red";
+        ctx.font="bold 18px Arial";
+        ctx.textAlign="center";
+        ctx.fillText(msg,C,C);
+    }
+}
+
+function spin(){
+    if(players.length < 3 || spinning) return;
+    spinning = true;
+    msg="";
+
+    const n = players.length;
+    const step = 2*Math.PI/n;
+
+    // 🎯 ÉP NGƯỜI THỨ 3 (index 2)
+    const targetIndex = 2;
+
+    // góc tuyệt đối để TÂM ô thứ 3 nằm dưới kim (12h)
+    const targetAngle = -Math.PI/2 - (targetIndex+0.5)*step;
+
+    let remain = (Math.PI*2*5 + targetAngle - angle)%(Math.PI*2);
+    if(remain<0) remain+=Math.PI*2;
+
+    function anim(){
+        if(remain <= 0){
+            spinning=false;
+
+            // 🔥 TÍNH LẠI NGƯỜI TRÚNG TỪ GÓC KIM
+            const pointerAngle = (-Math.PI/2 - angle + 2*Math.PI)%(2*Math.PI);
+            const winIndex = Math.floor(pointerAngle/step)%players.length;
+            const winner = players[winIndex];
+
+            msg = `🎉 Xin chúc mừng ${winner}`;
+            players.splice(winIndex,1);
+            draw();
+            return;
+        }
+        angle += 0.15;
+        remain -= 0.15;
+        draw();
+        requestAnimationFrame(anim);
+    }
+    anim();
+}
+
+draw();
+</script>
+</body>
+</html>
